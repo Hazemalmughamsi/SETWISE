@@ -1,0 +1,41 @@
+const DAYS = [
+  {id:"sat",en:"Saturday",ar:"السبت",focus:"Push day",focusAr:"تمارين الدفع",items:[["Bench Press","4 sets · 8–10 reps"],["Incline Dumbbell Press","3 sets · 10–12 reps"],["Shoulder Press","3 sets · 10 reps"],["Triceps Pushdown","3 sets · 12 reps"]]},
+  {id:"sun",en:"Sunday",ar:"الأحد",focus:"Pull day",focusAr:"تمارين السحب",items:[["Lat Pulldown","4 sets · 10 reps"],["Seated Cable Row","3 sets · 10 reps"],["Face Pull","3 sets · 12 reps"],["Dumbbell Curl","3 sets · 12 reps"]]},
+  {id:"mon",en:"Monday",ar:"الإثنين",focus:"Leg day",focusAr:"تمارين الأرجل",items:[["Squat","4 sets · 8 reps"],["Romanian Deadlift","3 sets · 10 reps"],["Leg Press","3 sets · 12 reps"],["Calf Raises","3 sets · 15 reps"]]},
+  {id:"tue",en:"Tuesday",ar:"الثلاثاء",focus:"Rest / Recovery",focusAr:"راحة / استشفاء",items:[]},
+  {id:"wed",en:"Wednesday",ar:"الأربعاء",focus:"Upper body",focusAr:"الجزء العلوي",items:[["Incline Bench Press","3 sets · 10 reps"],["One-arm Row","3 sets · 10 reps"],["Lateral Raises","3 sets · 15 reps"]]},
+  {id:"thu",en:"Thursday",ar:"الخميس",focus:"Lower body",focusAr:"الجزء السفلي",items:[["Deadlift","3 sets · 6 reps"],["Leg Extension","3 sets · 12 reps"],["Leg Curl","3 sets · 12 reps"]]},
+  {id:"fri",en:"Friday",ar:"الجمعة",focus:"Rest day",focusAr:"يوم راحة",items:[]}
+];
+const I18N = {
+ en:{home:"Home",plan:"Workout plan",progress:"Progress",welcome:"Your training, made smarter.",today:"WEEKLY ACHIEVEMENTS",week:"Weekly achievements",weekSub:"Seven days. One step closer to your goal.",sessions:"Planned sessions",completed:"Completed days",exercises:"Exercises",viewWeek:"View weekly achievements",planTitle:"Workout plan",planSub:"Your weekly training split.",progressTitle:"Your progress",progressSub:"A quick look at your consistency.",back:"← Back",rest:"Rest / Recovery",dayDone:"Mark day complete",done:"Completed",notDone:"Mark complete",sets:"Sets",reps:"Reps",weight:"Weight (kg)",save:"Save",saved:"Saved successfully",noExercises:"Recovery day. Rest up and come back stronger.",completedLabel:"days completed this week",editHint:"Exercise details are tracked here. Edit your routine in Workout plan.",edit:"Edit plan",language:"العربية"},
+ ar:{home:"الرئيسية",plan:"جدول التمارين",progress:"التقدم",welcome:"خلّ تمرينك أذكى، وتقدمك أقوى.",today:"إنجازات الأسبوع",week:"إنجازات الأسبوع",weekSub:"سبعة أيام، وخطوة أقرب لهدفك.",sessions:"أيام التمرين",completed:"الأيام المكتملة",exercises:"التمارين",viewWeek:"عرض إنجازات الأسبوع",planTitle:"جدول التمارين",planSub:"جدولك التدريبي للأسبوع.",progressTitle:"تقدمك",progressSub:"نظرة سريعة على التزامك.",back:"→ رجوع",rest:"راحة / استشفاء",dayDone:"تحديد اليوم كمكتمل",done:"مكتمل",notDone:"تحديد كمكتمل",sets:"الجولات",reps:"التكرارات",weight:"الوزن (كجم)",save:"حفظ",saved:"تم الحفظ بنجاح",noExercises:"يوم استشفاء. ارتح وارجع أقوى.",completedLabel:"أيام مكتملة هذا الأسبوع",editHint:"تقدر تسجل أداءك هنا. تعديل الجدول من صفحة جدول التمارين.",edit:"تعديل الجدول",language:"English"}
+};
+let lang=localStorage.getItem("setwise_lang")||"en", page="home", selectedDay=null;
+const store=JSON.parse(localStorage.getItem("setwise_data")||"{}");
+function t(k){return I18N[lang][k]||k} function save(){localStorage.setItem("setwise_data",JSON.stringify(store))}
+function dayName(d){return lang==="ar"?d.ar:d.en} function focusName(d){return lang==="ar"?d.focusAr:d.focus}
+function completedCount(){return DAYS.filter(d=>store[d.id]?.complete).length}
+function render(){
+ document.documentElement.lang=lang;document.body.classList.toggle("rtl",lang==="ar");
+ document.querySelector("#langBtn").textContent=t("language");
+ document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ const root=document.querySelector("#app");
+ if(selectedDay){renderDay(root);return}
+ if(page==="home")root.innerHTML=homeHTML(); else if(page==="plan")root.innerHTML=planHTML(); else root.innerHTML=progressHTML();
+ root.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{selectedDay=b.dataset.day;render()});
+ root.querySelectorAll("[data-page-link]").forEach(b=>b.onclick=()=>{page=b.dataset.pageLink;render()});
+}
+function homeHTML(){return `<section class="hero"><div><div class="eyebrow">SETWISE / TRAINING SYSTEM</div><h1>${t("welcome")}</h1><p>${t("weekSub")}</p></div><button class="btn" data-page-link="plan">${t("edit")}</button></section>
+<div class="stats"><div class="stat"><strong>${DAYS.filter(d=>d.items.length).length}</strong><span>${t("sessions")}</span></div><div class="stat"><strong>${completedCount()}/7</strong><span>${t("completed")}</span></div><div class="stat"><strong>${DAYS.reduce((n,d)=>n+d.items.length,0)}</strong><span>${t("exercises")}</span></div></div>
+<div class="section-head"><h2>${t("week")}</h2><span class="eyebrow">${t("today")}</span></div><p class="muted">${t("weekSub")}</p><div class="days-grid" style="margin-top:16px">${DAYS.map(dayCard).join("")}</div>`}
+function dayCard(d){const done=!!store[d.id]?.complete;return `<button class="day-card" data-day="${d.id}"><span class="day">${dayName(d)}</span><span class="focus">${focusName(d)}</span><span class="count">${done?"✓ "+t("done"):d.items.length+" "+t("exercises")}</span></button>`}
+function planHTML(){return `<section class="hero"><div><div class="eyebrow">SETWISE / PLAN</div><h1>${t("planTitle")}</h1><p>${t("planSub")}</p></div></section><div class="days-grid">${DAYS.map(dayCard).join("")}</div><p class="muted" style="margin-top:18px">${t("editHint")}</p>`}
+function progressHTML(){const n=completedCount(),pct=Math.round(n/7*100);return `<section class="hero"><div><div class="eyebrow">SETWISE / INSIGHTS</div><h1>${t("progressTitle")}</h1><p>${t("progressSub")}</p></div></section><div class="panel"><div class="section-head" style="margin:0"><h2>${n}/7 ${t("completed")}</h2><strong>${pct}%</strong></div><div class="progress-bar"><span style="width:${pct}%"></span></div><p class="muted" style="margin-top:12px">${t("completedLabel")}</p></div><div class="days-grid" style="margin-top:16px">${DAYS.map(dayCard).join("")}</div>`}
+function renderDay(root){const d=DAYS.find(x=>x.id===selectedDay),data=store[d.id]||{complete:false,logs:{}};root.innerHTML=`<button class="back" id="backBtn">${t("back")}</button><section class="hero"><div><div class="eyebrow">SETWISE / ${dayName(d).toUpperCase()}</div><h1>${dayName(d)}</h1><p>${focusName(d)}</p></div><button class="check-btn ${data.complete?"done":""}" id="completeBtn">${data.complete?"✓ "+t("done"):t("dayDone")}</button></section>${d.items.length?`<div class="exercise-list">${d.items.map((it,i)=>exerciseHTML(d,i,it,data.logs?.[i]||{})).join("")}</div>`:`<div class="panel empty">${t("noExercises")}</div>`}`}
+function exerciseHTML(d,i,it,log){return `<article class="exercise"><div class="exercise-top"><div><h3>${it[0]}</h3><p>${it[1]}</p></div><span class="eyebrow">#${String(i+1).padStart(2,"0")}</span></div><div class="sets"><div class="field"><label>${t("sets")}</label><input type="number" min="1" max="20" data-log="${i}" data-field="sets" value="${log.sets??(parseInt(it[1])||3)}"></div><div class="field"><label>${t("reps")}</label><input type="number" min="1" max="100" data-log="${i}" data-field="reps" value="${log.reps??(parseInt((it[1].match(/·\\s*(\\d+)/)||[])[1])||10)}"></div><div class="field"><label>${t("weight")}</label><input type="number" min="0" step="0.5" data-log="${i}" data-field="weight" placeholder="0" value="${log.weight??""}"></div></div></article>`}
+document.querySelector("#langBtn").onclick=()=>{lang=lang==="en"?"ar":"en";localStorage.setItem("setwise_lang",lang);render()};
+document.querySelectorAll(".nav-item").forEach(b=>b.onclick=()=>{selectedDay=null;page=b.dataset.page;render()});
+document.querySelector("#app").addEventListener("click",e=>{if(e.target.id==="backBtn"){selectedDay=null;render()}if(e.target.id==="completeBtn"){const d=selectedDay;store[d]??={logs:{}};store[d].complete=!store[d].complete;save();render();}});
+document.querySelector("#app").addEventListener("change",e=>{if(e.target.dataset.log!==undefined){const d=selectedDay,i=e.target.dataset.log,f=e.target.dataset.field;store[d]??={logs:{}};store[d].logs??={};store[d].logs[i]??={};store[d].logs[i][f]=e.target.value;save();}});
+render();
